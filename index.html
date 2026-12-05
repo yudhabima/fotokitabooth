@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FotoKita Photobooth</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;700;800&family=Playfair+Display:wght@700;800&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+<style id="pgstyle">@page{size:2in 6in;margin:0}</style>
+<link rel="stylesheet" href="assets/css/style.css"></head><body>
+<div class="flash" id="flash"></div>
+<header><div class="brand" onclick="go('home')"><span id="logoSlot"><img src="assets/images/logo.jpg" alt="Logo YPI Darussalam Cerme-Gresik"></span> FotoKita</div>
+<nav><span id="status" title="Status Spreadsheet"><i class="dot"></i></span><button data-v="home">Beranda</button><button data-v="booth">Mulai</button><button data-v="admin">Admin</button></nav></header>
+<main>
+<section id="v-home">
+ <div class="hero"><div><span class="tag" id="evTag">✨ Event</span><h1>Abadikan momen <span>penuh warna</span> dalam strip 2×6 inci!</h1>
+ <p>3 foto otomatis, pilih frame seru, cetak pas 2×6 inci, dan scan QR untuk unduh dari HP. Semua data tersimpan rapi di Google Spreadsheet.</p>
+ <p class="row"><button class="btn lg" onclick="go('booth')">📸 MULAI PHOTOBOOTH</button></p></div>
+ <div class="strips" id="showcase"></div></div>
+ <div class="steps"><div class="card"><b>1</b>Atur kamera &amp; mulai</div><div class="card"><b>2</b>3 foto otomatis</div><div class="card"><b>3</b>Pilih frame &amp; edit</div><div class="card"><b>4</b>Cetak 2×6 &amp; scan QR</div></div>
+</section>
+
+<section id="v-booth" class="hide">
+ <div class="stepper"><span data-s="1">1. Ambil Foto</span><span data-s="2">2. Frame &amp; Edit</span><span data-s="3">3. Hasil</span></div>
+ <div id="b-cam" class="grid"><div>
+  <div class="stage"><video id="vid" autoplay playsinline muted></video>
+   <div class="ph" id="ph"><div style="font-size:56px">📷</div><h3>Menunggu kamera</h3><button class="btn yl" id="bAct">Aktifkan Kamera</button><div id="camErr" style="max-width:380px"></div></div>
+   <div class="cd" id="cd"><b id="cdn">3</b><div id="cds" style="font:700 22px Fredoka"></div></div></div>
+  <div class="tray" id="tray"></div></div>
+ <div class="card"><h2>Pengaturan</h2>
+  <label>Kamera</label><select id="camSel"></select>
+  <label>Resolusi</label><select id="resSel"><option value="1280x720">HD 1280×720</option><option value="1920x1080">Full HD 1920×1080</option><option value="640x480">VGA 640×480</option></select>
+  <label>Timer</label><div class="row" id="timers"><button class="chip on" data-t="3">3 dtk</button><button class="chip" data-t="5">5 dtk</button><button class="chip" data-t="10">10 dtk</button></div>
+  <label><input type="checkbox" id="mir" checked> Mirror preview</label><label><input type="checkbox" id="snd" checked> Suara countdown</label>
+  <p class="row"><button class="btn lg" id="bStart" style="flex:1">🎬 AMBIL 3 FOTO</button></p>
+  <p class="row"><button class="btn ln sm" id="bStop" style="display:none">⏹ Hentikan</button><button class="btn pu" id="bNext" disabled style="flex:1">✨ Pilih Frame &amp; Edit</button></p>
+  <label>Tanpa kamera? Unggah 1–3 foto</label><input type="file" id="fb" accept="image/*" multiple></div></div>
+
+ <div id="b-edit" class="editor hide"><div><canvas id="cv"></canvas></div>
+  <div class="card"><h2>Pilih Frame 2×6 inci</h2><div class="frames" id="frGal"></div>
+  <label>Filter</label><div class="row" id="filters"><button class="chip on" data-f="none">Normal</button><button class="chip" data-f="warm">Warm</button><button class="chip" data-f="pink">Pink</button><button class="chip" data-f="bw">B&amp;W</button><button class="chip" data-f="sepia">Sepia</button><button class="chip" data-f="vivid">Vivid</button></div>
+  <div class="row"><div style="flex:1"><label>Brightness</label><input type="range" id="br" min="-40" max="40" value="0"></div><div style="flex:1"><label>Contrast</label><input type="range" id="ct" min="-40" max="40" value="0"></div></div>
+  <label>Atur foto</label><div class="row" id="slotTabs"><button class="chip on" data-i="0">Foto 1</button><button class="chip" data-i="1">Foto 2</button><button class="chip" data-i="2">Foto 3</button></div>
+  <div class="row"><div style="flex:1">Zoom<input type="range" id="zm" min="1" max="2.5" step=".05" value="1"></div><div style="flex:1">Kiri/Kanan<input type="range" id="px" min="-100" max="100" value="0"></div><div style="flex:1">Atas/Bawah<input type="range" id="py" min="-100" max="100" value="0"></div></div>
+  <label>Caption (opsional)</label><input type="text" id="cap" maxlength="30" placeholder="Default sesuai frame">
+  <p class="row"><button class="btn ln" id="bRe">🔄 Foto Ulang</button><button class="btn tl" id="bSave" style="flex:1">✅ SIMPAN &amp; LANJUT</button></p></div></div>
+
+ <div id="b-res" class="res hide"><div><img id="rimg" alt="Hasil"></div>
+  <div class="card"><h1>Foto kamu siap! 🎉</h1><p id="rmeta"></p><div id="rstat"></div>
+  <div class="row"><button class="btn lg" id="bPrint">🖨️ CETAK 2×6 INCI</button><a class="btn pu lg" id="bJpg">⬇️ JPG</a><button class="btn tl lg" id="bPng">⬇️ PNG</button></div>
+  <div class="qr"><canvas id="qrc"></canvas><div style="flex:1;min-width:180px"><h3>📱 Scan untuk download</h3><p id="qrMsg">Arahkan kamera HP ke QR Code.</p></div></div>
+  <p class="row"><button class="btn yl" id="bAgain">📸 Foto Lagi</button><button class="btn ln" id="bSync" style="display:none">☁️ Sinkron Ulang</button></p></div></div>
+</section>
+
+<section id="v-admin" class="hide">
+ <div class="card" id="a-login" style="max-width:420px;margin:30px auto"><h2>🔐 Admin</h2><label>Password</label><input type="password" id="apw"><p><button class="btn" id="aGo">Masuk</button></p></div>
+ <div id="a-panel" class="hide grid" style="grid-template-columns:1fr 1fr">
+  <div class="card"><h2>🎉 Event</h2><label>Nama Event</label><input type="text" id="aName"><label>Kode Event</label><input type="text" id="aCode"><label>Tanggal</label><input type="date" id="aDate">
+   <label>Logo Event (tampil di strip)</label><input type="file" id="aLogo" accept="image/*"><label>Cetak</label><select id="aLay"><option value="2x6">Kertas 2×6 inci (1 strip)</option><option value="4x6">Kertas 4×6 inci (2 strip, dipotong)</option></select>
+   <label><input type="checkbox" id="aRaw"> Simpan 3 foto asli ke Drive</label><p class="row"><button class="btn tl" id="aSave">💾 Simpan</button><button class="btn pu" id="aTest">🔌 Tes Spreadsheet</button></p><div id="aMsg"></div></div>
+  <div class="card"><h2>🖼️ Frame 2×6</h2><p>Aktifkan/nonaktifkan frame, atau unggah desain frame sendiri (PNG 2×6 inci, area foto transparan; ideal 600×1800 px atau kelipatannya).</p><div id="aFr"></div><label>Unggah frame PNG</label><input type="file" id="aFrUp" accept="image/png"></div></div>
+</section>
+</main>
+<div class="ov" id="load"><div class="card"><div class="spin"></div><h3 id="lt">Memproses…</h3><p id="ls"></p></div></div>
+<div id="toasts"></div><div id="print-root"></div>
+
+<script src="assets/js/app.js" defer></script></body></html>
