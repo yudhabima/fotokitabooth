@@ -466,7 +466,7 @@ const BUILT=[
 ['pop','Colorful Pop','#FFE14D','#FF5FC8','#FFFFFF','#3D0F6B','#00D4B4','Fredoka','COLOR YOUR MOMENTS','confetti'],
 ['corp','Corporate Blue','#F4F6FB','#DDE6F7','#1F3C88','#12275E','#2F6BFF','Plus Jakarta Sans','ANNUAL GATHERING','bar']
 ].map(a=>({id:a[0],name:a[1],bg1:a[2],bg2:a[3],border:a[4],text:a[5],accent:a[6],font:a[7],caption:a[8],orn:a[9]}));
-let CUSTOM=[];
+let CUSTOM=[],frameSyncError='';
 const frames=()=>BUILT.concat(CUSTOM).filter(f=>!S.off.includes(f.id));
 const PAL=['#FF4F9A','#FFD23F','#2EC5FF','#7C4DFF','#1DD3B0','#FF8A3D'];
 const defSlots=()=>[0,1,2].map(i=>({x:44,y:70+i*516,w:512,h:490}));
@@ -507,8 +507,10 @@ async function render(cv,o){
 
 /* ===== NAVIGASI ===== */
 let view='home';
-function go(v){view=v;['home','booth','admin'].forEach(x=>$('#v-'+x).classList.toggle('hide',x!==v));$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+function go(v){view=v;document.body.classList.toggle('booth-mode',v==='booth');['home','booth','admin'].forEach(x=>$('#v-'+x).classList.toggle('hide',x!==v));$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
  if(v==='booth'&&!cam.stream&&step()===1)startCam();if(v==='home')showcase()}
+async function toggleBoothFullscreen(){try{if(document.fullscreenElement)await document.exitFullscreen();else await $('#v-booth').requestFullscreen()}catch(e){toast('Layar penuh tidak tersedia: '+e.message)}}
+document.addEventListener('fullscreenchange',()=>{$('#bFull').textContent=document.fullscreenElement?'⤢ Keluar layar penuh':'⛶ Layar penuh'});
 $$('nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
 function step(n){if(n){$('#b-cam').classList.toggle('hide',n!==1);$('#b-edit').classList.toggle('hide',n!==2);$('#b-res').classList.toggle('hide',n!==3);$$('.stepper span').forEach(s=>{const k=+s.dataset.s;s.className=k===n?'on':k<n?'done':''});window._step=n;scrollTo(0,0)}return window._step||1}
 async function showcase(){const box=$('#showcase');box.innerHTML='';for(const f of frames().slice(0,3)){const c=document.createElement('canvas');box.append(c);render(c,{frame:f,scale:.35})}}
@@ -585,25 +587,61 @@ $('#bPrint').onclick=()=>{const two=S.layout==='4x6';$('#pgstyle').textContent=`
  const im=$('#print-root img');(im.decode?im.decode():Promise.resolve()).catch(()=>{}).then(()=>setTimeout(()=>{print();if(cur.url)gas('logPrint',{id_foto:cur.id}).catch(()=>{})},200))};
 
 /* ===== ADMIN ===== */
-async function loadCustom(){CUSTOM=[];for(const k of(await kv('keys'))||[])if(String(k).startsWith('frame:'))CUSTOM.push(await kv('get',k));
+async function loadCustom(){
+ const local=[];
+ for(const k of(await kv('keys'))||[])if(String(k).startsWith('frame:')){const f=await kv('get',k);if(f)local.push(f)}
+ CUSTOM=local;
  const lg=await kv('get','logo');if(lg){window.LOGO_IMG=await loadImg(lg);$('#logoSlot').innerHTML=`<img src="${lg}" alt="Logo event" style="height:30px;border-radius:8px;vertical-align:middle">`}
- else window.LOGO_IMG=await loadImg('assets/images/logo.jpg')}
+ else window.LOGO_IMG=await loadImg('assets/images/logo.jpg');
+
+ const remote=[];
+ try{
+  const result=await gas('listFrames');
+  for(const meta of result.frames||[]){
+   const image=await gas('getFrame',{frame_id:meta.id});
+   remote.push({id:meta.id,name:meta.name,slots:meta.slots,accent:meta.accent,font:meta.font,img:`data:image/png;base64,${image.image_base64}`,cloud:true});
+  }
+  const remoteIds=new Set(remote.map(f=>f.id));
+  for(const f of local){
+   if(remoteIds.has(f.id))continue;
+   await gas('saveFrame',{frame_id:f.id,name:f.name,image_base64:String(f.img).split(',')[1],slots:f.slots,accent:f.accent,font:f.font});
+   remote.push(Object.assign({},f,{cloud:true}));
+   await kv('del','frame:'+f.id);
+  }
+  CUSTOM=remote;
+  frameSyncError='';
+ }catch(e){
+  const remoteIds=new Set(remote.map(f=>f.id));
+  CUSTOM=remote.concat(local.filter(f=>!remoteIds.has(f.id)));
+  frameSyncError=e.message;
+ }
+}
 function adminFill(){$('#aName').value=S.name;$('#aCode').value=S.code;$('#aDate').value=S.date;$('#aLay').value=S.layout;$('#aRaw').checked=S.raw;
  $('#aFr').innerHTML=BUILT.concat(CUSTOM).map(f=>`<label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" data-fr="${f.id}" ${S.off.includes(f.id)?'':'checked'}> ${esc(f.name)}${f.img?' <span class="tag">kustom</span> <button class="btn sm ln" data-del="${f.id}">Hapus</button>':''}</label>`).join('');
+ $('#frameSyncMsg').innerHTML=frameSyncError?`<div class="alert bad">Sinkronisasi frame cloud gagal: ${esc(frameSyncError)}</div>`:'<div class="alert ok">Sinkronisasi aktif. Frame yang diunggah akan disimpan di Google Drive dan terdaftar di Spreadsheet.</div>';
  $$('[data-fr]').forEach(c=>c.onchange=()=>{S.off=S.off.filter(x=>x!==c.dataset.fr);if(!c.checked)S.off.push(c.dataset.fr);saveS()});
- $$('[data-del]').forEach(b=>b.onclick=async e=>{e.preventDefault();await kv('del','frame:'+b.dataset.del);await loadCustom();adminFill()})}
+ $$('[data-del]').forEach(b=>b.onclick=async e=>{e.preventDefault();b.disabled=true;try{const f=CUSTOM.find(x=>x.id===b.dataset.del);if(f&&f.cloud)await gas('deleteFrame',{frame_id:f.id});else await kv('del','frame:'+b.dataset.del);await loadCustom();adminFill();toast('Frame dihapus')}catch(err){frameSyncError=err.message;adminFill();toast('Gagal menghapus frame: '+err.message)}})}
 $('#aGo').onclick=()=>{if($('#apw').value===CONFIG.ADMIN_PASSWORD){$('#a-login').classList.add('hide');$('#a-panel').classList.remove('hide');adminFill()}else toast('Password salah')};
 $('#apw').onkeydown=e=>{if(e.key==='Enter')$('#aGo').click()};
 $('#aSave').onclick=()=>{S.name=$('#aName').value.trim()||S.name;S.code=$('#aCode').value.trim()||S.code;S.date=$('#aDate').value||today();S.layout=$('#aLay').value;S.raw=$('#aRaw').checked;saveS();$('#evTag').textContent='✨ '+S.name;toast('Pengaturan disimpan')};
 $('#aLogo').onchange=async e=>{if(e.target.files[0]){await kv('set','logo',await readF(e.target.files[0]));await loadCustom();toast('Logo disimpan')}};
 $('#aTest').onclick=async()=>{$('#aMsg').innerHTML='<div class="alert">Menguji…</div>';try{const j=await ping();$('#aMsg').innerHTML=`<div class="alert ok">✅ ${esc(j.message)}<br>Data tercatat: ${j.row_count} baris<br><a href="${esc(j.spreadsheet_url)}" target="_blank">Buka Spreadsheet</a> · <a href="${esc(j.root_folder_url)}" target="_blank">Buka Folder Drive</a></div>`}catch(e){$('#aMsg').innerHTML=`<div class="alert bad">❌ ${esc(e.message)}</div>`}};
-$('#aFrUp').onchange=async e=>{const f=e.target.files[0];if(!f)return;const src=await readF(f),im=await loadImg(src);
- const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(im,0,0,W,H);const A=(px,py)=>x.getImageData(px,py,1,1).data[3]<12;
- const runs=[];let st=-1;for(let y=0;y<H;y++){const t=A(300,y);if(t&&st<0)st=y;if((!t||y===H-1)&&st>=0){if(y-st>120)runs.push([st,y]);st=-1}}
- let slots=defSlots();
- if(runs.length>=3){slots=runs.slice(0,3).map(r=>{const m=(r[0]+r[1])>>1;let l=300,rt=300;while(l>0&&A(l-1,m))l--;while(rt<W-1&&A(rt+1,m))rt++;return{x:l,y:r[0],w:rt-l+1,h:r[1]-r[0]}});toast('3 area foto terdeteksi otomatis ✅')}
- else toast('Area transparan tidak terdeteksi, memakai posisi standar');
- const id='c'+Date.now();await kv('set','frame:'+id,{id,name:f.name.replace(/\.png$/i,'').slice(0,24),img:c.toDataURL('image/png'),slots,accent:'#ddd',font:'Fredoka'});await loadCustom();adminFill();e.target.value=''};
+$('#aFrUp').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{
+  if(!/\.png$/i.test(f.name))throw new Error('Pilih file PNG untuk frame.');
+  const src=await readF(f),im=await loadImg(src);
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(im,0,0,W,H);const A=(px,py)=>x.getImageData(px,py,1,1).data[3]<12;
+  const runs=[];let st=-1;for(let y=0;y<H;y++){const t=A(300,y);if(t&&st<0)st=y;if((!t||y===H-1)&&st>=0){if(y-st>120)runs.push([st,y]);st=-1}}
+  let slots=defSlots();
+  if(runs.length>=3){slots=runs.slice(0,3).map(r=>{const m=(r[0]+r[1])>>1;let l=300,rt=300;while(l>0&&A(l-1,m))l--;while(rt<W-1&&A(rt+1,m))rt++;return{x:l,y:r[0],w:rt-l+1,h:r[1]-r[0]}});toast('3 area foto terdeteksi otomatis ✅')}
+  else toast('Area transparan tidak terdeteksi, memakai posisi standar');
+  const id='c'+Date.now(),frame={id,name:f.name.replace(/\.png$/i,'').slice(0,24),img:c.toDataURL('image/png'),slots,accent:'#ddd',font:'Fredoka'};
+  await gas('saveFrame',{frame_id:id,name:frame.name,image_base64:frame.img.split(',')[1],slots,accent:frame.accent,font:frame.font});
+  await loadCustom();adminFill();toast('Frame tersimpan di Google Drive & Spreadsheet');
+ }catch(err){frameSyncError=err.message;adminFill();toast('Gagal menyimpan frame: '+err.message)}
+ finally{e.target.value=''}
+};
 
 /* ===== AUTO-KIRIM ULANG ANTREAN ===== */
 async function flush(){if(!CONFIG.GAS_URL)return;for(const k of(await kv('keys'))||[])if(String(k).startsWith('pend:')){const p=await kv('get',k);try{await gas('savePhoto',p.rec);await kv('del',k);toast('Foto tertunda berhasil dikirim ✅')}catch(e){}}}

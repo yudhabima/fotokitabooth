@@ -23,7 +23,7 @@
    <div class="ph" id="ph"><div style="font-size:56px">📷</div><h3>Menunggu kamera</h3><button class="btn yl" id="bAct">Aktifkan Kamera</button><div id="camErr" style="max-width:380px"></div></div>
    <div class="cd" id="cd"><b id="cdn">3</b><div id="cds" style="font:700 22px Fredoka"></div></div></div>
   <div class="tray" id="tray"></div></div>
- <div class="card"><h2>Pengaturan</h2>
+ <div class="card"><div class="booth-controls-head"><h2>Pengaturan</h2><button class="btn ln sm" id="bFull" type="button" onclick="toggleBoothFullscreen()">⛶ Layar penuh</button></div>
   <label>Kamera</label><select id="camSel"></select>
   <label>Resolusi</label><select id="resSel"><option value="1280x720">HD 1280×720</option><option value="1920x1080">Full HD 1920×1080</option><option value="640x480">VGA 640×480</option></select>
   <label>Timer</label><div class="row" id="timers"><button class="chip on" data-t="3">3 dtk</button><button class="chip" data-t="5">5 dtk</button><button class="chip" data-t="10">10 dtk</button></div>
@@ -54,7 +54,7 @@
   <div class="card"><h2>🎉 Event</h2><label>Nama Event</label><input type="text" id="aName"><label>Kode Event</label><input type="text" id="aCode"><label>Tanggal</label><input type="date" id="aDate">
    <label>Logo Event (tampil di strip)</label><input type="file" id="aLogo" accept="image/*"><label>Cetak</label><select id="aLay"><option value="2x6">Kertas 2×6 inci (1 strip)</option><option value="4x6">Kertas 4×6 inci (2 strip, dipotong)</option></select>
    <label><input type="checkbox" id="aRaw"> Simpan 3 foto asli ke Drive</label><p class="row"><button class="btn tl" id="aSave">💾 Simpan</button><button class="btn pu" id="aTest">🔌 Tes Spreadsheet</button></p><div id="aMsg"></div></div>
-  <div class="card"><h2>🖼️ Frame 2×6</h2><p>Aktifkan/nonaktifkan frame, atau unggah desain frame sendiri (PNG 2×6 inci, area foto transparan; ideal 600×1800 px atau kelipatannya).</p><div id="aFr"></div><label>Unggah frame PNG</label><input type="file" id="aFrUp" accept="image/png"></div></div>
+  <div class="card"><h2>🖼️ Frame 2×6</h2><p>Aktifkan/nonaktifkan frame, atau unggah desain frame sendiri (PNG 2×6 inci, area foto transparan; ideal 600×1800 px atau kelipatannya). Frame kustom disimpan di Google Drive dan didaftarkan di Spreadsheet.</p><div id="aFr"></div><div id="frameSyncMsg"></div><label>Unggah frame PNG</label><input type="file" id="aFrUp" accept="image/png"></div></div>
 </section>
 </main>
 <div class="ov" id="load"><div class="card"><div class="spin"></div><h3 id="lt">Memproses…</h3><p id="ls"></p></div></div>
